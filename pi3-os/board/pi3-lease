@@ -1,0 +1,19 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+[ "$interface" = eth0 ] || exit 1
+case "$1" in
+    deconfig)
+        ip addr flush dev eth0 scope global
+        ;;
+    renew|bound)
+        case "$ip" in ""|*[!0-9.]*) exit 1 ;; esac
+        case "$subnet" in ""|*[!0-9.]*) exit 1 ;; esac
+        ifconfig eth0 "$ip" netmask "$subnet" up || exit 1
+        echo "DHCP bound"
+        if [ "$1" = bound ] && ! pidof mdnsd >/dev/null; then
+            /usr/sbin/mdnsd || echo "mDNS failed"
+        fi
+        # Local subnet only. No default route or external DNS dependency.
+        ;;
+esac
+exit 0

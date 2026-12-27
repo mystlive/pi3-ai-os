@@ -1,0 +1,34 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs -o mode=0755,size=2m,nosuid,nodev,noexec tmpfs /run
+mount -t tmpfs -o mode=1777,size=2m,nosuid,nodev,noexec tmpfs /tmp
+echo 'Pi 3 AI - starting'
+policy=/sys/devices/system/cpu/cpufreq/policy0
+if [ -w "$policy/scaling_max_freq" ]; then
+    echo 600000 > "$policy/scaling_max_freq" || echo "CPU cap unavailable"
+fi
+if [ -f /etc/pi3-debug ]; then
+    echo 1024 > /sys/block/mmcblk0/queue/read_ahead_kb
+    /usr/sbin/pi3-clock </dev/null >/run/clock.log 2>&1 &
+    /etc/pi3-network </dev/null >/run/network.log 2>&1 &
+fi
+if [ -c /dev/fb0 ]; then
+    chown 502:502 /dev/fb0
+    chmod 0600 /dev/fb0
+fi
+# The root PARTUUID selects disk 31614950. Check the signature on its
+# parent before using partitions 3 and 4 (BusyBox lacks PARTUUID lookup).
+rootdev=$(awk '$5 == "/" && $0 ~ / - ext4 / { print $3; exit }' /proc/self/mountinfo)
+rootpath=$(readlink -f "/sys/dev/block/$rootdev")
+disk=/dev/$(basename "$(dirname "$rootpath")")
+sig=$(od -An -tx1 -j440 -N4 "$disk" | tr -d ' \n')
+mount_part() {
+    [ "$sig" = 50496131 ] || return 1
+    case "$disk" in *[0-9]) part=${disk}p$1 ;; *) part=${disk}$1 ;; esac
+    mount -t ext4 -o ro,nosuid,nodev,noexec "$part" "$2"
+}
+mount_part 3 /model || echo "Missing model partition"
+# No persistent setting is changed by this prototype.
+mount_part 4 /data || echo "Settings unavailable. Virtual outputs only."

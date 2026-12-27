@@ -1,0 +1,32 @@
+TEXT auto=stopped virtualLED=OFF source=none on=0 off=0 last_mC=0 at_ms=0 reason=idle change_ms=0 ticks=0 missed=0 max_late_ms=0 low=0
+INPUT sim 30℃以上でLEDを点灯し、27℃以下で消灯
+CONFIRM 0-1 Simulated cycle 29.0 C -> virtual LED. ON >= 30 C, OFF <= 27 C, hold between. Start OFF. 1s. Fault: OFF. RAM only. YES/NO within 30s
+TEXT auto=stopped virtualLED=OFF source=none on=0 off=0 last_mC=0 at_ms=0 reason=idle change_ms=0 ticks=0 missed=0 max_late_ms=0 low=1
+ANSWER YES
+TEXT auto=active virtualLED=OFF source=sim on=30 off=27 last_mC=29000 at_ms=108715 reason=initial change_ms=108715 ticks=1 missed=0 max_late_ms=0 low=1
+TEXT auto=active virtualLED=OFF source=sim on=30 off=27 last_mC=29000 at_ms=108715 reason=initial change_ms=108715 ticks=1 missed=0 max_late_ms=0 low=1
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=30000 at_ms=109716 reason=high change_ms=109716 ticks=2 missed=0 max_late_ms=1 low=1
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=28500 at_ms=110716 reason=high change_ms=109716 ticks=3 missed=0 max_late_ms=1 low=1
+TEXT auto=active virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=111716 reason=low change_ms=111716 ticks=4 missed=0 max_late_ms=1 low=1
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=31000 at_ms=112716 reason=high change_ms=112716 ticks=5 missed=0 max_late_ms=1 low=1
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=29000 at_ms=113716 reason=high change_ms=112716 ticks=6 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=30000 at_ms=114716 reason=high change_ms=112716 ticks=7 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=28500 at_ms=115716 reason=high change_ms=112716 ticks=8 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=116716 reason=low change_ms=116716 ticks=9 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=31000 at_ms=117716 reason=high change_ms=117716 ticks=10 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=29000 at_ms=118715 reason=high change_ms=117716 ticks=11 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=30000 at_ms=119716 reason=high change_ms=117716 ticks=12 missed=0 max_late_ms=1 low=0
+TEXT auto=active virtualLED=ON source=sim on=30 off=27 last_mC=28500 at_ms=120715 reason=high change_ms=117716 ticks=13 missed=0 max_late_ms=1 low=0
+PASS hysteresis 13 distinct ticks
+TEXT Virtual LED OFF; automation stopped
+TEXT auto=stopped virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=121716 reason=stopped change_ms=122359 ticks=14 missed=0 max_late_ms=1 low=0
+TEXT auto=stopped virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=121716 reason=stopped change_ms=122359 ticks=14 missed=0 max_late_ms=1 low=0
+aid: ctx=512 batch=64 ubatch=32 threads=4 batch_threads=4
+aid: probe input=26 output=1 prefill_ms=5448.2 eval_ms=382.0
+aid: rule input=87 output=11 prefill_ms=18176.6 eval_ms=6865.2
+[    3.232785] hwmon hwmon0: Undervoltage detected!
+[   42.145872] hwmon hwmon0: Voltage normalised
+[   44.192771] hwmon hwmon0: Undervoltage detected!
+[   48.288763] hwmon hwmon0: Voltage normalised
+[   85.152866] hwmon hwmon0: Undervoltage detected!
+[  113.824794] hwmon hwmon0: Voltage normalised

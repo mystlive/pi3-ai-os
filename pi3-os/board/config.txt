@@ -1,0 +1,10 @@
+arm_64bit=1
+kernel=Image
+device_tree=bcm2710-rpi-3-b.dtb
+start_file=start.elf
+fixup_file=fixup.dat
+disable_overscan=1
+gpu_mem_1024=32
+framebuffer_width=1280
+framebuffer_height=720
+disable_splash=1

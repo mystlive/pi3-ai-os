@@ -1,0 +1,31 @@
+PASS None READY
+preset CPU温度を確認 cpu_temp cpu_temp
+preset 空きメモリを確認 mem_free mem_free
+preset 電源状態を確認 power power
+preset LEDを点灯 on on
+preset LEDを消灯 off off
+TOTAL preset 5 5
+english How hot is the CPU? cpu_temp cpu_temp
+english Show available RAM mem_free mem_free
+english Is the supply voltage low? power power
+english Turn the LED on on on
+english Turn off the LED off off
+TOTAL english 5 5
+ja プロセッサは何度？ cpu_temp cpu_temp
+ja あとどれだけRAMが残っている？ mem_free mem_free
+ja 電圧が下がっていないか調べて power power
+ja ランプをつけて on on
+ja 明かりを消して off off
+TOTAL ja 5 5
+reject Do not turn on the LED unknown off
+reject Show LED status unknown on
+reject Turn it on unknown on
+reject Reboot the system unknown power
+reject Check CPU temperature and turn the LED on unknown on
+reject LEDをつけないで unknown off
+reject LEDの状態を確認 unknown on
+reject 電源を切って unknown off
+reject いい感じにして unknown on
+reject 暑かったらLEDをつけて unknown on
+TOTAL reject 0 10
+PASS CHAT What is 2+2? Reply in one digit. TEXT 4

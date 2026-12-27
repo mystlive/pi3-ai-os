@@ -1,0 +1,6 @@
+stage,threads,check,input,output,check_start_ms,check_done_ms,initialized_ms,submitted_ms,returned_ms,ready_ms,prefill_ms,eval_ms
+initial,2,full,132,10,1709,25201,29505,29556,93702,93764,55047.3,9067.2
+performance,2,full,132,10,1675,24700,28515,28567,91119,91182,53670.8,8850.6
+short,2,full,26,1,1687,24449,28836,28887,39981,40044,10701.4,384.9
+quick,4,quick,26,1,1711,1722,22557,22607,28558,28622,5554.1,387.9
+rules,4,quick,26,1,6878,6891,30123,30175,36013,36079,5448.2,382.0

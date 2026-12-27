@@ -1,0 +1,37 @@
+# Buildroot working directories and generated binaries
+/work/
+/out/
+/build/
+/buildroot/
+/pi3-os/output/
+/pi3-os/build/
+**/device/
+**/assets/
+*.img*
+*.gguf*
+*.vfat
+*.ext[234]
+*.tar*
+*.zip
+*.o
+*.a
+*.so*
+__pycache__/
+*.py[cod]
+# Per-device SSH material
+.ssh/
+pi3-debug-private/
+*.pub
+*.key
+*.pem
+*.ppk
+*known_hosts*
+*authorized_keys*
+*host-key*
+id_*
+pi3_debug*
+.env*
+*.part
+*.tmp
+.DS_Store
+Thumbs.db

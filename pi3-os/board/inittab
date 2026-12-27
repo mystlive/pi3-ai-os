@@ -1,0 +1,4 @@
+::sysinit:/etc/init.d/rcS
+::once:/usr/sbin/supervisor
+::ctrlaltdel:/sbin/poweroff
+::shutdown:/bin/umount -a -r

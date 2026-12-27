@@ -1,0 +1,107 @@
+#!/bin/sh
+# Read-only snapshot for the SSH debug image. Do not dump cmdlines or raw logs.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin LC_ALL=C
+
+read_value() {
+    if IFS= read -r value 2>/dev/null < "$1"; then
+        printf '%s\n' "$value"
+    else
+        printf 'unavailable\n'
+    fi
+}
+
+awk '{printf "Uptime: %.1f s\n", $1}' /proc/uptime
+temp=$(read_value /sys/class/thermal/thermal_zone0/temp)
+freq=$(read_value /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq)
+awk -v t="$temp" -v f="$freq" 'BEGIN {
+    if (t ~ /^-?[0-9]+$/) printf "CPU temperature: %.1f C\n", t / 1000
+    else print "CPU temperature: unavailable"
+    if (f ~ /^[0-9]+$/) printf "CPU requested frequency: %.1f MHz\n", f / 1000
+    else print "CPU frequency: unavailable"
+}'
+if [ -s /run/live-clock.log ]; then tail -1 /run/live-clock.log; elif [ -r /run/clock.log ]; then tail -1 /run/clock.log; fi
+alarm=unavailable
+for dev in /sys/class/hwmon/hwmon*; do
+    [ "$(read_value "$dev/name")" = rpi_volt ] || continue
+    case "$(read_value "$dev/in0_lcrit_alarm")" in
+        1) alarm=ON ;;
+        0) alarm=OFF ;;
+    esac
+    break
+done
+printf 'Low voltage alarm: %s\n' "$alarm"
+
+awk '/^MemAvailable:/ {printf "MemAvailable: %s KiB\n", $2}' /proc/meminfo
+awk '
+    FNR == 1 {name = ""}
+    $1 == "Name:" && $2 ~ /^(init|supervisor|aid|ai-shell|controld|sha256sum|dropbear|udhcpc)$/ {name = $2}
+    $1 == "VmRSS:" && name != "" {rss[name] += $2; count[name]++}
+    END {
+        print "RSS by service (shared pages included):"
+        for (n in rss) printf "  %-12s %2d process(es) %7d KiB\n", n, count[n], rss[n]
+    }
+' /proc/[0-9]*/status 2>/dev/null
+
+awk '
+    $2 == "/model" {
+        print "Model mount:", $3, ($4 ~ /(^|,)ro(,|$)/ ? "read-only" : "writable")
+        found = 1
+    }
+    END {if (!found) print "Model mount: missing"}
+' /proc/mounts
+if [ -s /model/qwen.gguf ]; then
+    printf 'Model file: present\n'
+else
+    printf 'Model file: missing or empty\n'
+fi
+
+if [ -d /sys/class/net/eth0 ]; then
+    printf 'eth0: %s\n' "$(read_value /sys/class/net/eth0/operstate)"
+    ip -4 addr show dev eth0 2>/dev/null | awk '
+        $1 == "inet" && $2 ~ /^[0-9.]+\/[0-9]+$/ {print "  IPv4:", $2; found = 1}
+        END {if (!found) print "  IPv4: unavailable"}
+    '
+else
+    printf 'eth0: unavailable\n'
+fi
+
+# Only allow known diagnostics. DHCP, SSH and loader lines may contain
+# identifiers, search domains, model metadata or untrusted text.
+for service in pi3 aid network; do
+    log=/run/$service.log
+    printf '\n%s (recent diagnostics)\n' "$log"
+    if [ ! -f "$log" ] || [ ! -r "$log" ] || [ -L "$log" ]; then
+        printf '  unavailable\n'
+        continue
+    fi
+    tail -n 48 "$log" | awk -v service="$service" '
+        function keep(line) {lines[count % 8] = line; count++}
+        service == "pi3" && /^\[pi3 [0-9]+ ms\] / {
+            if (($4 == "ERROR" && $5 == "Maintenance:") ||
+                $0 ~ / ms\] (Checking model|Model sample matched|Model verified|AI initialized|Boot probe submitted|CPU temperature verified via AI|OS ready|Emulation: extended timeouts|Awaiting terminal readiness|Terminal accepting input|Boot probe returned, checking CPU temperature)$/ ||
+                $0 ~ / ms\] (Diagnostic mode:|Timeout during |AI failure during |Boot probe PROGRESS |CPU temperature )[A-Za-z0-9 .:=()+,\/-]+$/ ||
+                $0 ~ / ms\] MemTotal=[0-9]+ KiB MemAvailable=[0-9]+ KiB$/)
+                keep($0)
+        }
+        service == "aid" {
+            if ($0 ~ /^aid: (probe|op|rule|chat) input=[0-9]+ output=[0-9]+ prefill_ms=[0-9.]+ eval_ms=[0-9.]+$/ ||
+                $0 ~ /^aid: ctx=[0-9]+ batch=[0-9]+ ubatch=[0-9]+ threads=[0-9]+ batch_threads=[0-9]+$/ ||
+                $0 ~ /^aid: (decode failed|sampling failed|invalid grammar|model load failed|mmap unavailable|context failed|threadpool failed|missing chat template|IPC send failed|IPC receive failed|sampler allocation failed)$/)
+                keep($0)
+        }
+        service == "network" {
+            msg = tolower($0)
+            if (msg ~ /error|failed|failure|denied/) keep("Network error")
+            else if (msg ~ /no lease/) keep("No DHCP lease")
+            else if (msg ~ /lease .*obtained|bound|renewed/) keep("DHCP lease acquired")
+            else if (msg ~ /discover|selecting|requesting/) keep("DHCP request")
+            else if (msg ~ /link up|link is up/) keep("Link up")
+            else if (msg ~ /link down|link is down/) keep("Link down")
+            else if (msg ~ /started|listening/) keep("Service started")
+        }
+        END {
+            if (!count) print "  No matching entries"
+            for (i = (count > 8 ? count - 8 : 0); i < count; i++) print "  " lines[i % 8]
+        }
+    '
+done

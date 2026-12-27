@@ -1,0 +1,17 @@
+#!/bin/sh
+# Diagnostic build only. Never wait for a DHCP lease in the init path.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+hostname pi3-ai
+mkdir -p /dev/pts
+mount -t devpts -o gid=5,mode=620 devpts /dev/pts
+ip link set lo up
+# This image has one Ethernet interface and no wireless drivers.
+# Authentication is public-key-only. The root account cannot log in.
+if /usr/sbin/dropbear -w -j -k -G debug -E -P /run/dropbear.pid -r /etc/pi3-host-key -p 22; then
+    echo "SSH started"
+else
+    echo "SSH failed"
+fi
+while ! ip link set eth0 up 2>/dev/null; do sleep 2; done
+echo "Ethernet started"
+exec udhcpc -f -i eth0 -x hostname:pi3-ai -s /etc/pi3-lease -T 3 -t 4 -A 15 -p /run/udhcpc.pid

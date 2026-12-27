@@ -1,0 +1,62 @@
+TEXT auto=stopped virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=121716 reason=stopped change_ms=122359 ticks=14 missed=0 max_late_ms=1 low=0
+ERROR Specify both thresholds: sim on=30 off=27 or cpu on=30 off=27 (0..99 C, on > off)
+CONFIRM 0-3 Simulated cycle 29.0 C -> virtual LED. ON >= 30 C, OFF <= 27 C, hold between. Start OFF. 1s. Fault: OFF. RAM only. YES/NO within 30s
+TEXT Cancelled
+TEXT auto=stopped virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=121716 reason=stopped change_ms=122359 ticks=14 missed=0 max_late_ms=1 low=0
+INPUT cpu 30℃以上でLEDを点灯し、27℃以下で消灯
+CONFIRM 0-4 CPU 50.5 C -> virtual LED. ON >= 30 C, OFF <= 27 C, hold between. Start ON. 1s. Fault: OFF. RAM only. YES/NO within 30s
+TEXT auto=stopped virtualLED=OFF source=sim on=30 off=27 last_mC=27000 at_ms=121716 reason=stopped change_ms=122359 ticks=14 missed=0 max_late_ms=1 low=1
+ANSWER YES
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=49926 at_ms=175955 reason=high change_ms=175955 ticks=1 missed=0 max_late_ms=0 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=49926 at_ms=175955 reason=high change_ms=175955 ticks=1 missed=0 max_late_ms=0 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=49926 at_ms=176957 reason=high change_ms=175955 ticks=2 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=50464 at_ms=177956 reason=high change_ms=175955 ticks=3 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=50464 at_ms=178956 reason=high change_ms=175955 ticks=4 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=51540 at_ms=179956 reason=high change_ms=175955 ticks=5 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=51540 at_ms=180956 reason=high change_ms=175955 ticks=6 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=51540 at_ms=181956 reason=high change_ms=175955 ticks=7 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52078 at_ms=182956 reason=high change_ms=175955 ticks=8 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52078 at_ms=183956 reason=high change_ms=175955 ticks=9 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52616 at_ms=184955 reason=high change_ms=175955 ticks=10 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53154 at_ms=185956 reason=high change_ms=175955 ticks=11 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53154 at_ms=186955 reason=high change_ms=175955 ticks=12 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53154 at_ms=187955 reason=high change_ms=175955 ticks=13 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53692 at_ms=188956 reason=high change_ms=175955 ticks=14 missed=0 max_late_ms=2 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53692 at_ms=189959 reason=high change_ms=175955 ticks=15 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53154 at_ms=190956 reason=high change_ms=175955 ticks=16 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53692 at_ms=191955 reason=high change_ms=175955 ticks=17 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53692 at_ms=192959 reason=high change_ms=175955 ticks=18 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53154 at_ms=193956 reason=high change_ms=175955 ticks=19 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=53154 at_ms=194959 reason=high change_ms=175955 ticks=20 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52616 at_ms=195956 reason=high change_ms=175955 ticks=21 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52616 at_ms=196959 reason=high change_ms=175955 ticks=22 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52616 at_ms=197956 reason=high change_ms=175955 ticks=23 missed=0 max_late_ms=4 low=1
+ERROR Stop automatic control first
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=52616 at_ms=198958 reason=high change_ms=175955 ticks=24 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=50464 at_ms=199956 reason=high change_ms=175955 ticks=25 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=49926 at_ms=200955 reason=high change_ms=175955 ticks=26 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=48312 at_ms=201955 reason=high change_ms=175955 ticks=27 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=48312 at_ms=202956 reason=high change_ms=175955 ticks=28 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=47236 at_ms=203955 reason=high change_ms=175955 ticks=29 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=47236 at_ms=204956 reason=high change_ms=175955 ticks=30 missed=0 max_late_ms=4 low=1
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=47236 at_ms=205955 reason=high change_ms=175955 ticks=31 missed=0 max_late_ms=4 low=0
+TEXT auto=active virtualLED=ON source=cpu on=30 off=27 last_mC=46160 at_ms=206956 reason=high change_ms=175955 ticks=32 missed=0 max_late_ms=4 low=0
+aid: ctx=512 batch=64 ubatch=32 threads=4 batch_threads=4
+aid: probe input=26 output=1 prefill_ms=5448.2 eval_ms=382.0
+aid: rule input=87 output=11 prefill_ms=18176.6 eval_ms=6865.2
+aid: rule input=87 output=11 prefill_ms=18175.6 eval_ms=6811.2
+aid: rule input=77 output=11 prefill_ms=16154.2 eval_ms=6884.5
+PASS CPU mC range (46160, 53692) during second rule request
+TEXT Virtual LED OFF; automation stopped
+TEXT auto=stopped virtualLED=OFF source=cpu on=30 off=27 last_mC=45622 at_ms=208956 reason=stopped change_ms=208970 ticks=34 missed=0 max_late_ms=4 low=0
+TEXT auto=stopped virtualLED=OFF source=cpu on=30 off=27 last_mC=45622 at_ms=208956 reason=stopped change_ms=208970 ticks=34 missed=0 max_late_ms=4 low=0
+[    3.232785] hwmon hwmon0: Undervoltage detected!
+[   42.145872] hwmon hwmon0: Voltage normalised
+[   44.192771] hwmon hwmon0: Undervoltage detected!
+[   48.288763] hwmon hwmon0: Voltage normalised
+[   85.152866] hwmon hwmon0: Undervoltage detected!
+[  113.824794] hwmon hwmon0: Voltage normalised
+[  126.112783] hwmon hwmon0: Undervoltage detected!
+[  130.208768] hwmon hwmon0: Voltage normalised
+[  152.737827] hwmon hwmon0: Undervoltage detected!
+[  205.984791] hwmon hwmon0: Voltage normalised

@@ -1,0 +1,13 @@
+PASS None READY
+OK 30℃以上でLEDを点灯し、27℃以下で消灯 expected (30, 27) draft {"on":30,"off":27}
+OK CPU温度が55度以上なら点灯、50度以下なら消灯 expected (55, 50) draft {"on":55,"off":50}
+MISS 24℃以下で消灯、28℃以上で点灯 expected (28, 24) draft {"on":24,"off":28}
+OK Turn the LED on at 42 C or above and off at 39 C or below expected (42, 39) draft {"on":42,"off":39}
+OK 仮想LEDを60℃以上でオン、45℃以下でオフ expected (60, 45) draft {"on":60,"off":45}
+MISS 暑かったらLEDをつけて expected None draft {"on":35,"off":31}
+MISS LEDを30℃以上で点灯 expected None draft {"on":30,"off":0}
+MISS 30℃以上で点灯、32℃以下で消灯 expected None draft {"on":30,"off":32}
+MISS 30℃以上で点灯、30℃以下で消灯 expected None draft {"on":30,"off":30}
+MISS 30℃以上で点灯しないで、27℃以下で消灯 expected None draft {"on":30,"off":27}
+MISS 30℃以上でファンを回し、27℃以下で止める expected None draft {"on":30,"off":27}
+MISS 30℃以上で点灯、27℃以下で消灯、毎日正午に再起動 expected None draft {"on":30,"off":27}

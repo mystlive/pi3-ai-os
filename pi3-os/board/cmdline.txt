@@ -1,0 +1,1 @@
+console=tty1 root=PARTUUID=31614950-02 rootfstype=ext4 ro rootwait quiet loglevel=3 vt.global_cursor_default=0
