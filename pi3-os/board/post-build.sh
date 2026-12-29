@@ -13,6 +13,7 @@ install -m755 "$here/rcS" "$target/etc/init.d/rcS"
 if [ -s "$here/debug.pub" ]; then
     "$OUT/host/bin/aarch64-linux-gcc" -Os -Wall -Wextra -Werror -s "$here/clock.c" -o "$target/usr/sbin/pi3-clock"
     "$OUT/host/bin/aarch64-linux-gcc" -Os -Wall -Wextra -Werror -s "$here/../runtime/pi3-rule.c" -o "$target/usr/bin/pi3-rule"
+    "$OUT/host/bin/aarch64-linux-gcc" -Os -Wall -Wextra -Werror -s "$here/../runtime/pi3-usb.c" -o "$target/usr/bin/pi3-usb"
     test -x "$target/usr/sbin/dropbear"
     test -x "$target/usr/sbin/mdnsd"
     test -x "$target/usr/bin/dropbearkey"

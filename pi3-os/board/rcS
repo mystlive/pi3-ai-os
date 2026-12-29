@@ -10,6 +10,7 @@ if [ -w "$policy/scaling_max_freq" ]; then
     echo 600000 > "$policy/scaling_max_freq" || echo "CPU cap unavailable"
 fi
 if [ -f /etc/pi3-debug ]; then
+    /usr/bin/pi3-usb serve </dev/null >/run/usb.log 2>&1 &
     echo 1024 > /sys/block/mmcblk0/queue/read_ahead_kb
     /usr/sbin/pi3-clock </dev/null >/run/clock.log 2>&1 &
     /etc/pi3-network </dev/null >/run/network.log 2>&1 &

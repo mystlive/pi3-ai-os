@@ -42,7 +42,7 @@ static void cancel_peer(void) {
     finish_peer(&remote,NULL);
     post(CONTROL,"RESET");
     if(state==CONFIRM) { state=IDLE; deadline=0; }
-    else if(state==RULE || state==APPLY) draining=true;
+    else if(state==RULE || state==CHAT || state==APPLY) draining=true;
 }
 static void stop_automation(int peer) {
     if(stopping_rule || !post(CONTROL,"STOP")) {
@@ -96,7 +96,9 @@ static void remote_input(bool existing) {
     if(state!=IDLE || stopping_rule || remote>=0 || draining) {
         finish_peer(&fd,"ERROR Not ready or busy");return;
     }
-    if(strncmp(s,"RULE ",5) && strncmp(s,"FORM ",5)) {
+    bool edit=(!strncmp(s,"EDIT ",5) || !strncmp(s,"PART ",5)) && s[5];
+    if(!edit && strncmp(s,"RULE ",5) && strncmp(s,"FORM ",5) &&
+       (strncmp(s,"CODE ",5) || !s[5] || n>517)) {
         finish_peer(&fd,"ERROR Unsupported");return;
     }
     remote=fd;

@@ -57,6 +57,7 @@ def check(image,work):
     if b'Inode:' in metadata('/etc/pi3-debug'):
         client=system('/usr/bin/pi3-rule')
         require(client[18:20]==b'\xb7\0' and b'pi3-rule status' in client,'ARM SSH rule client')
+        require(b'CODE %s' in client and b'numlock = ' in system('/usr/bin/aid'),'mouse code generation')
         require(b'Rule diagnostic unavailable' in system('/usr/sbin/supervisor'),'rule endpoint')
         require(b'auto=%s virtualLED=' in system('/usr/bin/controld'),'rule control')
         require(b'debug:x:504:504:' in system('/etc/passwd'),'diagnostic user')
@@ -64,6 +65,16 @@ def check(image,work):
         require(b'dropbear -w ' in system('/etc/pi3-network'),'root SSH disabled')
         require(b'pi3.log' in system('/usr/sbin/supervisor'),'diagnostic logging')
         require(b'eth0' in system('/usr/bin/pi3-status'),'status command')
+        usb=system('/usr/bin/pi3-usb')
+        require(usb[:4]==b'\x7fELF' and usb[18:20]==b'\xb7\0' and b'/run/pi3-usb.sock' in usb,'USB service')
+        require(b'pi3-usb run FILE' in usb and b'stopped and restored' in usb,'mouse program runner')
+        require(b'blink FILE' in usb and b'edit FILE REQUEST' in client and
+                b'interval ' in system('/usr/bin/aid'),'wheel and timer support')
+        require(b'repair FILE' in usb and b'PART %s Original Python:' in usb and
+                b'/run/pi3-rule.sock' in usb and b'Repair limit reached' in usb and
+                b'PART ' in system('/usr/bin/aid'),'local mouse program repair')
+        require(b'/usr/bin/pi3-usb serve' in system('/etc/init.d/rcS'),'USB service startup')
+        require(b'--usb-watch' in system('/usr/bin/pi3-status'),'USB capabilities')
         require(b'0600' in metadata('/etc/pi3-host-key'),'device key permissions')
         keys=system('/home/debug/.ssh/authorized_keys').splitlines()
         require(len(keys)==1 and keys[0].startswith(b'ssh-ed25519 '),'single login key')
@@ -74,6 +85,7 @@ def check(image,work):
             print('PASS: mDNS responder and SSH service')
         print('PASS: SSH diagnostics, login key, permissions')
     else:
+        require(b'Inode:' not in metadata('/usr/bin/pi3-usb'),'unexpected USB service')
         require(b'Inode:' not in metadata('/usr/sbin/dropbear'),'unexpected SSH server')
     expected_model='6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653'
     require(system('/etc/model.sha256').decode().split()==[expected_model,'/model/qwen.gguf'],'model manifest')

@@ -423,7 +423,9 @@ static void from_ui(const char *msg)
             strcpy(original,msg+3);
             state = OP;
         }
-        else if (!strncmp(msg, "CHAT ", 5) && msg[5])
+        else if ((!strncmp(msg, "CHAT ", 5) ||
+                  (debug && remote>=0 && (!strncmp(msg,"CODE ",5) ||
+                    !strncmp(msg,"EDIT ",5) || !strncmp(msg,"PART ",5)))) && msg[5])
             state = CHAT;
         else {
             post(UI, "ERROR Invalid request");

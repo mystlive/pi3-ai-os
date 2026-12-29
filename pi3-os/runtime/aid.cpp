@@ -111,10 +111,11 @@ void write_packet(std::string_view msg) {
 
 // A UTF-8 character may span several tokens. Trim incomplete characters
 // only when the generation budget is exhausted. Reject control sequences.
-bool valid_text(std::string &s, bool truncated) {
+bool valid_text(std::string &s, bool truncated, bool multiline=false) {
     for (size_t i = 0; i < s.size();) {
         unsigned char c = s[i];
         if (c < 0x80) {
+            if (multiline && c=='\n') { ++i; continue; }
             if (c == '\r' || c == '\n' || c == '\t') s[i] = ' ';
             else if (c < 32 || c == 127) return false;
             ++i;
@@ -145,7 +146,43 @@ void decode(llama_context *ctx, llama_token *tokens, int n) {
     if (!benchmark) write_packet("PROGRESS");
 }
 
-std::string infer(llama_model *model, llama_context *ctx, bool op, const std::string &user, bool probe, bool rule=false) {
+enum class Output { normal, buttons, edit, block };
+std::string infer(llama_model *model, llama_context *ctx, bool op, const std::string &user, bool probe, bool rule=false, Output mode=Output::normal) {
+    const bool code=mode!=Output::normal;
+    const bool edit=mode==Output::edit || mode==Output::block;
+    const bool block=mode==Output::block;
+    static const char edit_prompt[] =
+        "Rewrite the Python mouse program. Output only the modified program. "
+        "Use separate if statements for each requested event. "
+        "numlock and timer use 1 for on and 0 for off. interval is in milliseconds.";
+    static const char block_prompt[] =
+        "Modify the original Python program. Output only the requested event's if block. "
+        "numlock and timer use 1 for on and 0 for off. interval is in milliseconds.";
+    // The event interface fixes the sections, never their instructions.
+    static const std::string event_rules=R"(
+body ::= ":\n    " assign
+assign ::= "numlock = " ("1" | "0" | "1 - numlock") | "timer = " [01] | "interval " ("+=" | "-=") " 100"
+)";
+    static const std::string edit_rules=R"(root ::= "if left" pair "\nelif right" pair "\nelif wheel_up" body "\nelif wheel_down" body "\nelif tick" body
+pair ::= body "\n    " assign)" + event_rules;
+    std::string block_rules;
+    if (block) {
+        const std::string name=user.substr(0,user.find(' '));
+        if (name!="left" && name!="right" && name!="wheel_up" && name!="wheel_down" && name!="tick")
+            return "ERROR Invalid event";
+        block_rules="root ::= \"if "+name+"\" body";
+        if (name=="left" || name=="right") block_rules+=R"( "\n    " assign)";
+        block_rules+=event_rules;
+    }
+    // Constrain syntax and I/O names only. The model chooses each condition
+    // and assignment. No default branch means an unhandled click does nothing.
+    static const char code_prompt[] =
+        "Write Python if statements for mouse buttons. Set numlock = 1 for ON or "
+        "numlock = 0 for OFF. Only handle buttons named by the user.";
+    static const char code_grammar[] = R"(root ::= "if " clause ("\n" ("if " | "elif ") clause){0,3}
+clause ::= button ":\n    numlock = " [01]
+button ::= "left" | "right" | "middle" | "side" | "extra" | "forward" | "back" | "task"
+)";
     static const char rule_prompt[] = R"(Extract a temperature rule for a virtual LED. Example: 35℃以上で点灯、31℃以下で消灯 → {"on":35,"off":31}. Copy both integer Celsius thresholds. If either is missing, unsupported or unclear, return {}.)";
     static const char rule_grammar[] = R"(root ::= "{}" | "{\"on\":" num ",\"off\":" num "}"
 num ::= [0-9] | [1-9] [0-9]
@@ -156,7 +193,7 @@ num ::= [0-9] | [1-9] [0-9]
     const char *tmpl = llama_model_chat_template(model, nullptr);
     if (!tmpl) throw std::runtime_error("missing chat template");
     const llama_chat_message messages[] = {
-        {"system", rule ? rule_prompt : probe ? "Classify: temperature, memory, power." : op ? instruction.c_str() : "Answer briefly in the user's language."},
+        {"system", block ? block_prompt : edit ? edit_prompt : code ? code_prompt : rule ? rule_prompt : probe ? "Classify: temperature, memory, power." : op ? instruction.c_str() : "Answer briefly in the user's language."},
         {"user", user.c_str()}
     };
     char prompt[8192];
@@ -173,8 +210,10 @@ num ::= [0-9] | [1-9] [0-9]
     auto *chain = llama_sampler_chain_init(llama_sampler_chain_default_params());
     std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(chain, llama_sampler_free);
     if (!chain) throw std::runtime_error("sampler allocation failed");
-    if (op) {
-        auto *constraint = llama_sampler_init_grammar(vocab, rule ? rule_grammar : probe ? "root ::= \"temperature\" | \"memory\" | \"power\"\n" : rules.c_str(), "root");
+    if (op || code) {
+        const char *format = block ? block_rules.c_str() : edit ? edit_rules.c_str() : code ? code_grammar :
+            rule ? rule_grammar : probe ? "root ::= \"temperature\" | \"memory\" | \"power\"\n" : rules.c_str();
+        auto *constraint = llama_sampler_init_grammar(vocab, format, "root");
         if (!constraint) throw std::runtime_error("invalid grammar");
         llama_sampler_chain_add(chain, constraint);
     }
@@ -211,8 +250,10 @@ num ::= [0-9] | [1-9] [0-9]
         if (i+1 < limit) decode(ctx, &token, 1);
     }
     fprintf(stderr, "aid: %s input=%d output=%d prefill_ms=%.1f eval_ms=%.1f\n",
-            rule ? "rule" : probe ? "probe" : op ? "op" : "chat", count, generated, (prefill-start)/1000.,
+            block ? "block" : edit ? "edit" : code ? "code" : rule ? "rule" : probe ? "probe" : op ? "op" : "chat", count, generated, (prefill-start)/1000.,
             (ggml_time_us()-prefill)/1000.);
+    if (code) return complete && !result.empty() && result.find_first_not_of("abcdefghijklmnopqrstuvwxyz_ :\n=01+-")==std::string::npos
+                     ? "TEXT " + result : "ERROR Incomplete code";
     if (rule) return complete ? "DRAFT " + result : "ERROR Incomplete rule";
     if (probe && complete) {
         const int index = result == "temperature" ? 0 : result == "memory" ? 1 : 2;
@@ -243,17 +284,20 @@ void serve(llama_model *model, llama_context *ctx) {
         std::string_view request(packet, n);
         const bool probe = request == "BOOT CPU温度を確認";
         const bool rule = request.substr(0,5)=="RULE ";
+        const Output mode = request.substr(0,5)=="CODE " ? Output::buttons :
+            request.substr(0,5)=="EDIT " ? Output::edit :
+            request.substr(0,5)=="PART " ? Output::block : Output::normal;
         const bool op = rule || probe || request.substr(0,3) == "OP ";
-        if (!op && request.substr(0,5) != "CHAT ") {
+        if (!op && mode==Output::normal && request.substr(0,5) != "CHAT ") {
             write_packet("ERROR unexpected request");
             continue;
         }
         std::string user(request.substr((rule || probe) ? 5 : op ? 3 : 5));
-        if (!valid_text(user, false) || user.find("<|") != std::string::npos) {
+        if (!valid_text(user, false, mode==Output::edit || mode==Output::block) || user.find("<|") != std::string::npos) {
             write_packet("ERROR invalid input");
             continue;
         }
-        write_packet(infer(model, ctx, op, user, probe, rule));
+        write_packet(infer(model, ctx, op, user, probe, rule, mode));
     }
 }
 

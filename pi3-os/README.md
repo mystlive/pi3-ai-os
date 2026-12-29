@@ -118,6 +118,118 @@ ssh pi3-ai pi3-status
 ssh pi3-ai
 ```
 
+### USBキーボードとマウスの確認
+
+PCから `ssh pi3-ai pi3-status --usb` で一覧を取得します。
+`ssh pi3-ai pi3-status --usb-watch` は1秒ごとに調べ、初回と一覧が変化したときに表示します。Ctrl+Cで終了します。
+更新前のSDでも、リポジトリ直下のbashから `ssh pi3-ai sh -s -- --usb < pi3-os/board/pi3-status` で一時実行できます。
+
+arm64のsysfsからUSB接続の入力機能をevent単位で判定します。
+同じ機器が複数行になる場合があります。キーコード数は1～255の範囲、ボタン数は左からタスクまでの標準8種を集計します。
+LEDと縦横ホイールはドライバが申告した機能です。物理的な動作は別途確認してください。
+この一覧の取得ではキー入力の記録やLEDへの書き込みは行いません。
+Linuxでの模擬試験は `python3 pi3-os/test-usb.py` で実行します。
+
+### マウス入力とキーボードのLED
+
+USB制御を組み込んだデバッグ版で、PCから実行します。
+
+```sh
+ssh pi3-ai pi3-usb mouse 30
+ssh pi3-ai pi3-usb led numlock status
+ssh pi3-ai pi3-usb led numlock pulse
+ssh pi3-ai pi3-usb led capslock on
+ssh pi3-ai pi3-usb led capslock off
+```
+
+`mouse` は1～300秒間（省略時30秒）、相対移動量 `dx` と `dy`、ボタンの押下（1）と解放（0）、縦横ホイールの変化を出力します。
+高分解能の `wheel_hi_res` と `hwheel_hi_res` は通常のホイール値とは別の表現なので、両方を加算しないでください。
+取り外しや入力欠落で終了したら再実行します。
+
+`led` の対象は `numlock`、`capslock`、`scrolllock` です。
+`on` と `off` は指定した状態にします。`pulse` は現在の状態を2秒間反転し、SSHが切れてもサービス側で元に戻します。
+応答はLinuxが保持するLED状態です。実際の点灯は目視で確認します。
+
+デバッグ用サービスは要求ごとに対応するUSB機器を探し、複数の候補がある場合は操作を拒否します。
+SSHユーザーにはデバイスファイルの権限を付与せず、専用ソケットを介してマウスのイベントとLED操作だけを提供します。
+
+### 常駐AIが書いたプログラムでNumLockを操作する
+
+SSHでPiに接続し、次のコマンドを実行します。
+
+```sh
+program=$(mktemp /tmp/mouse.XXXXXX) &&
+pi3-rule code '左クリック(left)で点灯、右クリック(right)で消灯。この2つだけ。' > "$program" &&
+pi3-usb run "$program" left=1 right=0
+```
+
+`pi3-rule code` はPi上の常駐モデルに条件分岐を生成させます。出力は再起動で消える一時ファイルに保存します。
+使える構文はボタンの押下を条件としたPythonの `if` と `elif`、`numlock` への0か1の代入です。最大4分岐で、同じボタンの重複を拒否します。
+
+`pi3-usb run` はCでこの構文だけを読み取り、8種類のボタンを一つずつ試します。
+`left=1 right=0` は検査の期待値です。ほかの6ボタンは状態を変えないことが条件です。
+プログラムと検査結果を確認し、`CONFIRM` の後に `YES` を入力すると、検査した分岐を使って制御を開始します。
+ボタンの解放、移動、ホイール操作は対象外です。
+240秒で終了します。途中で止めるにはCtrl+Cか、別のSSH接続で `pi3-usb stop` を実行します。
+終了時にNumLockを実行前の状態へ戻します。キーボードを抜いた場合など、復元できないときはエラーになります。
+
+### 生成済みのプログラムに点滅と速度調整を追加する
+
+上で作成したファイルを同じ接続で改造する例です。
+元のファイルを変更せず、各回の入力に原文を含めます。5回の出力をPi上で別のファイルにまとめます。
+
+```sh
+original="$program"
+modified=$(mktemp /tmp/blink.XXXXXX) && {
+pi3-rule block "$original" left 'For the left mouse button, turn numlock on and start the timer.' &&
+pi3-rule block "$original" right 'For the right mouse button, turn numlock off and stop the timer.' &&
+pi3-rule block "$original" wheel_up 'Change the interval variable only, not numlock. Decrement interval.' &&
+pi3-rule block "$original" wheel_down 'For wheel_down, only update the variable interval. Lengthen it by 100.' &&
+pi3-rule block "$original" tick 'On tick, invert numlock by subtracting the current LED state from 1.'
+} > "$modified" && pi3-usb blink "$modified"
+```
+
+一括での改造を試す場合は `pi3-rule edit 元ファイル 指示文` を使います。
+生成時にイベント名と代入の行数を文法で制約し、モデルが各行の代入や加減算を選びます。
+対象は左ボタン、右ボタン、ホイールの上方向と下方向、タイマーの満了です。
+OS側でタイマーとLEDの状態を保持し、生成した分岐に従って更新します。
+
+`pi3-usb blink` は5イベント、LEDとタイマーの各2状態、11段階の間隔を組み合わせて220通りを検査します。
+不合格の処理があれば、Pi上で自動修正と再検査を行います。
+全件合格後に最後のコードを確認して `YES` と入力します。
+左クリックで点滅を開始し、右クリックで消灯します。
+点灯と消灯の切り替え間隔は初期値500ミリ秒、上に1段で100ミリ秒短く、下に1段で100ミリ秒長くなります。
+下限は200ミリ秒、上限は1,200ミリ秒です。1周期はこの間隔の2倍です。
+通常の縦ホイール信号だけを使い、高分解能の信号は重複して数えません。
+停止方法と時間制限は `pi3-usb run` と共通です。
+
+### 点滅プログラムの自動修正
+
+実行せずに修正結果を保存する場合は、Pi上で次のコマンドを使います。
+
+```sh
+checked=$(pi3-usb repair "$modified") && cat "$checked"
+```
+
+合格時だけ、標準出力に一時ファイルのパスを返します。
+原文と検査結果、AIへの問い合わせ、修正候補は標準エラー出力に表示します。
+保存したコードを実行するときは `pi3-usb blink "$checked"` で再検査し、内容を確認して承認します。
+
+両コマンドは同じ検査器を使います。
+正しい場合はAIを呼びません。
+誤りがある場合は、検査器が操作ごとに失敗例を選び、入力、実際の結果、期待値を記録します。
+ホイールでは期待値と入力の差も求め、失敗した分岐と検査結果を常駐AIに渡します。
+AIが書いた分岐だけを差し替え、毎回220通りを検査します。
+その操作の全条件が通るまで次の操作に進みません。
+再試行では直前の候補の検査結果を使い、1操作につき最大3回で打ち切ります。
+元ファイルは変更しません。`blink` での修正はメモリー上だけで、`repair` の保存先も再起動で消えます。
+
+対象は点滅用の限定構文で読み取れるプログラムです。
+構文違反やAIとの通信失敗、修正回数の上限に達した場合は、機器を操作せず終了します。
+従来のボタン専用の `pi3-usb run` には自動修正を適用しません。
+
+### 温度制御
+
 Pi側で次の指示を入力します。
 
 ```sh

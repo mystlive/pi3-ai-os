@@ -1,5 +1,5 @@
 """Linux native tests. Supply an aid executable and GGUF or a single controld executable."""
-import contextlib, os, socket, sys
+import contextlib, os, re, socket, sys
 
 @contextlib.contextmanager
 def launch(argv,disconnect_status=0):
@@ -21,14 +21,17 @@ def launch(argv,disconnect_status=0):
         code=os.waitstatus_to_exitcode(status)
         if code!=disconnect_status: raise RuntimeError("program exited with status "+str(code))
 
-def expect(channel,request,wanted):
+def response(channel,request):
     if request is not None:
         channel.send(request.encode())
     while True:
         data=channel.recv(4096)
         if not data: raise RuntimeError("disconnected")
         if data!=b"PROGRESS": break
-    actual=data.decode()
+    return data.decode()
+
+def expect(channel,request,wanted):
+    actual=response(channel,request)
     if actual!=wanted: raise ValueError((request,actual,wanted))
     print('PASS',request,actual,flush=True)
 
@@ -44,6 +47,22 @@ if len(sys.argv)==3:
                          ('電源状態を確認','{"op":"read","id":"power"}')]:
             expect(s,'OP '+q,'RESULT '+action)
         expect(s,'CHAT What is 2+2? Reply in one digit.','TEXT 4')
+        code=response(s,'CODE 左クリック(left)で点灯、右クリック(right)で消灯。この2つだけ。')
+        if not code.startswith('TEXT if '):
+            raise ValueError(code)
+        blocks=code[5:].splitlines()
+        if len(blocks)!=4:
+            raise ValueError(code)
+        found={}
+        for cond,stmt in zip(blocks[::2],blocks[1::2]):
+            button=re.fullmatch(r'(?:if|elif) ([a-z]+):',cond)
+            assign=re.fullmatch(r'    numlock = ([01])',stmt)
+            if not button or not assign:
+                raise ValueError(code)
+            found[button[1]]=int(assign[1])
+        if found!={'left':1,'right':0}:
+            raise ValueError(code)
+        print('PASS generated mouse program',found)
 elif len(sys.argv)==2:
     # The real supervisor terminates controld by signal. Unexpected peer
     # closure here must cause an error exit, never a silent control loop.
