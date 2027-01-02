@@ -5,6 +5,8 @@ Raspberry Pi 3 Model B（RAM 1GB）で、SDカードから起動するとロー�
 
 第1回の開発記録（note） [10年前のラズパイ3でAIを動かすんじゃなくて、AI搭載OS「RasP"AI" OS」にしてみた。あ、読み方は同じです](https://note.com/angework/n/n1af709c7032a)
 
+第2回の開発記録（note） [自作のAI同梱OS「RasP"AI" OS」をAIプログラマーへアプデ！なんとバグも自分で直すぞ！](https://note.com/angework/n/n459c19ddea1e)
+
 > 49℃以上でLEDを点灯し、46℃以下で消灯
 
 実機では、この指示から点灯49℃、消灯46℃の候補を生成しました。
